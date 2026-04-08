@@ -1,0 +1,5 @@
+{
+  "name": "SocialChat AI",
+  "description": "A social chat application with real-time messaging, user profiles, and AI-powered content moderation.",
+  "requestFramePermissions": ["camera", "microphone"]
+}

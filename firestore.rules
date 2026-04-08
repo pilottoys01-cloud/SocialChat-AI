@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Assumed Data Model: User
+    // Fields: uid, displayName, email, photoURL, coverURL, status, lastSeen
+    function isValidUser(data) {
+      return data.uid is string && 
+             data.displayName is string &&
+             (!('email' in data) || data.email is string || data.email == null) &&
+             (!('photoURL' in data) || data.photoURL is string) &&
+             (!('coverURL' in data) || data.coverURL is string) &&
+             (!('status' in data) || data.status in ['online', 'offline']) &&
+             (!('lastSeen' in data) || data.lastSeen is timestamp || data.lastSeen is string || data.lastSeen == null);
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+    }
+
+    match /chats/{chatId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+
+      match /messages/{messageId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated();
+      }
+    }
+  }
+}
